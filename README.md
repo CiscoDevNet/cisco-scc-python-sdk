@@ -2,10 +2,6 @@
 
 A Python SDK for interacting with the Cisco Security Cloud Control Platform Management APIs.
 
-## Requirements
-
-- Python 3.7 or higher
-
 ## Installation
 
 ```bash

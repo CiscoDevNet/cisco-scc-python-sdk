@@ -126,22 +126,30 @@ class SubscriptionsResource(BaseResource):
         self,
         org_id: str,
         subscription_id: str,
-        skus: List[Dict[str, Any]],
+        entitlements: List[Dict[str, Any]],
         use_existing_tenants: Optional[List[str]] = None
     ) -> Dict[str, Any]:
         """
-        Patch a subscription (update SKU quantities for managed orgs).
+        Patch a subscription (update entitlement quantities for managed orgs).
         
         Args:
             org_id: The managed organization UUID
             subscription_id: The subscription UUID
-            skus: List of SKUs with name and quantity
-            use_existing_tenants: Optional list of existing tenant IDs
+            entitlements: List of entitlements with id and quantity
+            use_existing_tenants: Optional list of existing tenant UUIDs
         
         Returns:
             Updated subscription dictionary
+        
+        Example:
+            >>> client.subscriptions.patch(
+            ...     org_id="org-uuid",
+            ...     subscription_id="sub-uuid",
+            ...     entitlements=[{"id": "E3S-AIDEF-ADV", "quantity": 10}],
+            ...     use_existing_tenants=["8a9f43fa-f8f5-4aac-8d0b-380cf6656255"]
+            ... )
         """
-        data = {"skus": skus}
+        data = {"entitlements": entitlements}
         
         if use_existing_tenants:
             data["useExistingTenants"] = use_existing_tenants

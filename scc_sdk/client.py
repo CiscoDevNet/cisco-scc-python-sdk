@@ -7,6 +7,8 @@ from typing import Optional
 from .resources.organizations import OrganizationsResource
 from .resources.subscriptions import SubscriptionsResource
 from .resources.groups import GroupsResource
+from .resources.users import UsersResource
+from .resources.roles import RolesResource
 from .resources.tokens import TokensResource
 from .exceptions import SCCError, AuthenticationError
 
@@ -55,6 +57,8 @@ class Client:
         self.organizations = OrganizationsResource(self)
         self.subscriptions = SubscriptionsResource(self)
         self.groups = GroupsResource(self)
+        self.users = UsersResource(self)
+        self.roles = RolesResource(self)
         self.tokens = TokensResource(self)
     
     def _create_session(self) -> requests.Session:
