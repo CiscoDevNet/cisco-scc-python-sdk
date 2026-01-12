@@ -5,7 +5,7 @@ A Python SDK for interacting with the Cisco Security Cloud Control Platform Mana
 ## Installation
 
 ```bash
-pip3 install scc-sdk
+pip3 install cisco-scc-sdk
 ```
 
 Or install from source:
@@ -281,6 +281,12 @@ For full API documentation, refer to the [Cisco Security Cloud Control API Docum
 ## Contributing
 
 Thanks for your interest in contributing! There are many ways to contribute to this project. Get started [here](CONTRIBUTING.md).
+
+## Support
+
+For questions, issues, or feedback regarding this SDK, please contact the Cisco SCC SDK Team:
+
+📧 **Email**: [cisco-scc-sdk-team@cisco.com](mailto:cisco-scc-sdk-team@cisco.com)
 
 ## License
 
