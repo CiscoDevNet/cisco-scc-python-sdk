@@ -14,6 +14,13 @@ Or install from source:
 pip3 install .
 ```
 
+Using a virtual environment (recommended):
+
+```bash
+python3 -m venv venv
+source venv/bin/activate && pip install -e .
+```
+
 ## Quick Start
 
 ```python
@@ -59,6 +66,32 @@ client = Client(
 ```
 
 ## Usage Examples
+
+### Cisco Live Example
+
+For a complete end-to-end example demonstrating organization setup including subscription claiming, user invitations, group creation, and role assignments, see [`examples/cisco_live_example.py`](examples/cisco_live_example.py).
+
+**To run the Cisco Live example:**
+
+1. **Get your API Access Token**: Generate an API key access token from the Security Cloud Control console
+2. **Create or identify your Organization**: Note the Organization ID you want to configure
+3. **Update the configuration** in `cisco_live_example.py`:
+   - Set `ACCESS_TOKEN` to your API key access token
+   - Set `ORG_ID` to your organization ID
+   - Update `USERS_TO_INVITE` with the users you want to invite
+   - Set `SECURE_ACCESS_CLAIM_CODE` and `FIREWALL_CLAIM_CODE` with your subscription claim codes
+
+4. **Run the script**:
+   ```bash
+   python3 examples/cisco_live_example.py
+   ```
+
+This example demonstrates a complete workflow including:
+- Retrieving organization details
+- Claiming Secure Access and Firewall subscriptions
+- Inviting users to the organization
+- Creating an admin group
+- Assigning product roles to the group
 
 ### Using Context Manager
 
