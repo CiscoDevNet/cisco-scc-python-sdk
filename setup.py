@@ -8,14 +8,14 @@ with open("README.md", "r", encoding="utf-8") as fh:
     long_description = fh.read()
 
 setup(
-    name="scc-sdk",
-    version="1.0.0",
+    name="cisco-scc-sdk",  # ← This is the PyPI package name
+    version="1.0.2",
     author="Cisco Security",
-    author_email="security@cisco.com",
+    author_email="cisco-scc-sdk-team@cisco.com",
     description="Python SDK for Cisco Security Cloud Control Platform Management APIs",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/cisco-sbg/scc-python-sdk",
+    url="https://github.com/CiscoDevNet/cisco-scc-python-sdk",
     packages=find_packages(exclude=["tests", "tests.*", "examples"]),
     classifiers=[
         "Development Status :: 4 - Beta",

@@ -56,6 +56,41 @@ class UsersResource(BaseResource):
         """
         return self.client.get(f"organizations/{org_id}/users/{user_id}")
     
+    def invite(
+        self,
+        org_id: str,
+        email: str,
+        first_name: str,
+        last_name: str
+    ) -> Dict[str, Any]:
+        """
+        Invite a new user to the organization.
+        
+        Args:
+            org_id: The organization UUID
+            email: User's email address
+            first_name: User's first name
+            last_name: User's last name
+        
+        Returns:
+            User operation response dictionary
+        
+        Example:
+            >>> client.users.invite(
+            ...     org_id="org-uuid",
+            ...     email="user@example.com",
+            ...     first_name="John",
+            ...     last_name="Doe"
+            ... )
+        """
+        return self.patch(
+            org_id=org_id,
+            email=email,
+            operation="invite",
+            first_name=first_name,
+            last_name=last_name
+        )
+    
     def update(
         self,
         org_id: str,
@@ -87,27 +122,47 @@ class UsersResource(BaseResource):
     def patch(
         self,
         org_id: str,
-        user_id: str,
-        operation: str
+        email: str,
+        operation: str,
+        first_name: Optional[str] = None,
+        last_name: Optional[str] = None
     ) -> Dict[str, Any]:
         """
-        Perform operations on a user (enable, disable, resend_email_invite, reset_password, reset_mfa).
+        Perform operations on a user (invite, disable, enable, remove, resend_email_invite, reset_password, reset_mfa).
         
         Args:
             org_id: The organization UUID
-            user_id: The user UUID
-            operation: Operation to perform (disable, enable, resend_email_invite, reset_password, reset_mfa)
+            email: User's email address
+            operation: Operation to perform (invite, disable, enable, remove, resend_email_invite, reset_password, reset_mfa)
+            first_name: User's first name (required for 'invite' operation)
+            last_name: User's last name (required for 'invite' operation)
         
         Returns:
             Operation result dictionary
         
         Example:
-            >>> client.users.patch(org_id="org-uuid", user_id="user-uuid", operation="disable")
+            >>> # Invite a user
+            >>> client.users.patch(
+            ...     org_id="org-uuid",
+            ...     email="user@example.com",
+            ...     operation="invite",
+            ...     first_name="John",
+            ...     last_name="Doe"
+            ... )
+            >>> # Disable a user
+            >>> client.users.patch(org_id="org-uuid", email="user@example.com", operation="disable")
         """
         data = {
-            "userId": user_id,
-            "operation": operation
+            "operation": operation,
+            "email": email
         }
+        
+        # For invite operation, firstName and lastName are required
+        if operation == "invite":
+            if not first_name or not last_name:
+                raise ValueError("first_name and last_name are required for invite operation")
+            data["firstName"] = first_name
+            data["lastName"] = last_name
         
         return self.client.patch(f"organizations/{org_id}/users", json=data)
     
