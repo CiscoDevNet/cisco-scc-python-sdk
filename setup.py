@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Cisco Systems, Inc. and its affiliates
+# SPDX-License-Identifier: Apache-2.0
+
 """
 Setup configuration for Cisco Security Cloud Control SDK
 """
@@ -9,7 +12,7 @@ with open("README.md", "r", encoding="utf-8") as fh:
 
 setup(
     name="cisco-scc-sdk",  # ← This is the PyPI package name
-    version="1.0.2",
+    version="1.0.3",
     author="Cisco Security",
     author_email="cisco-scc-sdk-team@cisco.com",
     description="Python SDK for Cisco Security Cloud Control Platform Management APIs",
@@ -20,7 +23,7 @@ setup(
     classifiers=[
         "Development Status :: 4 - Beta",
         "Intended Audience :: Developers",
-        "License :: OSI Approved :: MIT License",
+        "License :: OSI Approved :: Apache Software License",
         "Programming Language :: Python :: 3",
         "Programming Language :: Python :: 3.7",
         "Programming Language :: Python :: 3.8",
