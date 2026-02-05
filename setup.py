@@ -12,7 +12,7 @@ with open("README.md", "r", encoding="utf-8") as fh:
 
 setup(
     name="cisco-scc-sdk",  # ← This is the PyPI package name
-    version="1.0.3",
+    version="1.0.4",
     author="Cisco Security",
     author_email="cisco-scc-sdk-team@cisco.com",
     description="Python SDK for Cisco Security Cloud Control Platform Management APIs",
