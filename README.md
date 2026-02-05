@@ -309,7 +309,7 @@ mypy scc_sdk/
 
 ## API Documentation
 
-For full API documentation, refer to the [Cisco Security Cloud Control API Documentation](https://developer.cisco.com/docs/security/).
+For full API documentation, refer to the [Cisco Security Cloud Control API Documentation](https://developer.cisco.com/docs/security-cloud-control/).
 
 ## Contributing
 
