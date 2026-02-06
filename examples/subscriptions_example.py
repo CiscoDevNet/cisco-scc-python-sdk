@@ -24,14 +24,10 @@ def main():
         
         # Example 1: List all subscriptions for an organization
         print(f"\n1. Listing subscriptions for organization {org_id}...")
-        result = client.subscriptions.list(org_id=org_id)
-        subscriptions = result.get("subscriptions", [])
+        subscriptions = client.subscriptions.list(org_id=org_id)
         print(f"   Found {len(subscriptions)} subscriptions")
         for sub in subscriptions:
-            print(f"   - {sub.get('name')} (ID: {sub.get('id')})")
-            products = sub.get("products", [])
-            for product in products[:2]:
-                print(f"     • {product.get('name')} - {product.get('status')}")
+            client.subscriptions.print_subscription_details(sub)
         
         # Example 2: Get a specific subscription
         if subscriptions:
@@ -41,9 +37,7 @@ def main():
                 org_id=org_id,
                 subscription_id=subscription_id
             )
-            print(f"   Name: {subscription.get('name')}")
-            print(f"   Created: {subscription.get('created')}")
-            print(f"   Products: {len(subscription.get('products', []))}")
+            client.subscriptions.print_subscription_details(subscription)
         
         # Example 3: Read claim code details
         print("\n3. Reading claim code details...")
@@ -73,7 +67,7 @@ def main():
         #         }
         #     ]
         # )
-        # print(f"   Created: {new_subscription.get('name')}")
+        # client.subscriptions.print_subscription_details(new_subscription)
         
         # Example 5: Update subscription (activate product) - commented out
         # print("\n5. Activating a product in subscription...")
@@ -85,7 +79,7 @@ def main():
         #     region_code="NAM",
         #     initial_admin="admin@example.com"
         # )
-        # print(f"   Updated subscription: {updated_sub.get('name')}")
+        # client.subscriptions.print_subscription_details(updated_sub)
         
         # Example 6: Patch subscription SKUs (commented out)
         # print("\n6. Updating subscription SKUs...")
@@ -97,7 +91,7 @@ def main():
         #         {"name": "CPT-SEC-ADV", "quantity": 50}
         #     ]
         # )
-        # print(f"   Patched subscription: {patched_sub.get('name')}")
+        # client.subscriptions.print_subscription_details(patched_sub)
         
     except SCCError as e:
         print(f"\nError: {e}")
