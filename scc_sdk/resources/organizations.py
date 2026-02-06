@@ -126,3 +126,20 @@ class OrganizationsResource(BaseResource):
         """
         data = {"name": name}
         return self.client.put(f"organizations/{org_id}", json=data)
+    
+    def print_details(self, org: Dict[str, Any]) -> None:
+        """
+        Print organization details in a formatted way.
+        
+        Args:
+            org: Organization dictionary (from get() or list())
+        
+        Example:
+            >>> org = client.organizations.get(org_id="...")
+            >>> client.organizations.print_details(org)
+        """
+        print("\n✓ Organization Details:")
+        print(f"  - Name: {org.get('name')}")
+        print(f"  - Type: {org.get('type')}")
+        print(f"  - Region: {org.get('regionCode')} - {org.get('regionDescription')}")
+        print(f"  - Created: {org.get('created')}")

@@ -189,3 +189,18 @@ class GroupsResource(BaseResource):
             Dictionary containing list of users
         """
         return self.client.get(f"organizations/{org_id}/adminGroups/{group_id}/users")
+    
+    def print_details(self, group: Dict[str, Any]) -> None:
+        """
+        Print admin group details in a formatted way.
+        
+        Args:
+            group: Group dictionary (from get() or create())
+        
+        Example:
+            >>> group = client.groups.get(org_id="...", group_id="...")
+            >>> client.groups.print_details(group)
+        """
+        print(f"  - Group ID: {group.get('id')}")
+        print(f"  - Name: {group.get('name')}")
+        print(f"  - Description: {group.get('description')}")
