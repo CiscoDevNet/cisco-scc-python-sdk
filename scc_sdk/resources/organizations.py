@@ -18,6 +18,14 @@ class OrganizationsResource(BaseResource):
         >>> orgs = client.organizations.list()
         >>> org = client.organizations.get(org_id="550e8400-e29b-41d4-a716-446655440000")
         >>> updated_org = client.organizations.update(org_id="...", name="New Name")
+
+    Spec examples:
+        create request:
+            {"name": "Acme Corporation", "regionCode": "NAM", "type": "MANAGED"}
+        create response:
+            {"id": "550e8400-e29b-41d4-a716-446655440000", "name": "Acme Corporation", "regionCode": "NAM", "regionDescription": "North America", "type": "MANAGED"}
+        list response:
+            {"organizations": [{"id": "550e8400-e29b-41d4-a716-446655440003", "name": "Acme Corp", "type": "STANDALONE", "regionCode": "NAM"}]}
     """
     
     def list(
@@ -126,20 +134,3 @@ class OrganizationsResource(BaseResource):
         """
         data = {"name": name}
         return self.client.put(f"organizations/{org_id}", json=data)
-    
-    def print_details(self, org: Dict[str, Any]) -> None:
-        """
-        Print organization details in a formatted way.
-        
-        Args:
-            org: Organization dictionary (from get() or list())
-        
-        Example:
-            >>> org = client.organizations.get(org_id="...")
-            >>> client.organizations.print_details(org)
-        """
-        print("\n✓ Organization Details:")
-        print(f"  - Name: {org.get('name')}")
-        print(f"  - Type: {org.get('type')}")
-        print(f"  - Region: {org.get('regionCode')} - {org.get('regionDescription')}")
-        print(f"  - Created: {org.get('created')}")

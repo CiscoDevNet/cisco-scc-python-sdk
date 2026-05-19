@@ -6,14 +6,7 @@ Roles resource handler
 """
 
 from typing import List, Dict, Any, Optional
-from enum import Enum
 from .base import BaseResource
-
-
-class ProductName(Enum):
-    """Enumeration of supported product names for role filtering."""
-    SECURITY_CLOUD_CONTROL = "Security Cloud Control"
-    CISCO_SECURE_ACCESS = "Cisco Secure Access"
 
 
 class RolesResource(BaseResource):
@@ -25,12 +18,21 @@ class RolesResource(BaseResource):
         >>> roles = client.roles.list(org_id="org-uuid")
         >>> role = client.roles.get(org_id="org-uuid", role_id="role-uuid")
         >>> result = client.roles.patch(org_id="org-uuid", role_id="role-uuid", users=[...])
+
+    Spec examples:
+        list response:
+            {"roles": [{"id": "6280494d-dd0f-4655-b558-111111111114", "displayName": "Test platform product 2 display name", "type": "STATIC"}]}
+        patch request:
+            {"users": [{"operation": "add", "id": "abc@xyz.com"}], "groups": [{"operation": "remove", "id": "04d2f118-6519-759h-bg56-c367e59ad756"}]}
+        patch response:
+            {"results": [{"id": "550e8400-e29b-41d4-a716-446655440000", "type": "user", "operation": "add", "status": "success"}]}
     """
     
     def list(
         self,
         org_id: str,
-        type: Optional[str] = None
+        type: Optional[str] = None,
+        user: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         List all roles for an organization.
@@ -38,6 +40,7 @@ class RolesResource(BaseResource):
         Args:
             org_id: The organization UUID
             type: Optional filter by role type (CUSTOM, BUNDLED, STATIC)
+            user: Optional user ID to fetch roles assigned to a specific user
         
         Returns:
             Dictionary containing list of roles
@@ -46,6 +49,8 @@ class RolesResource(BaseResource):
         
         if type:
             params["type"] = type
+        if user:
+            params["user"] = user
         
         return self.client.get(f"organizations/{org_id}/roles", params=params)
     
@@ -79,26 +84,15 @@ class RolesResource(BaseResource):
             groups: List of group operations with 'operation' (add/remove) and 'id' (group UUID)
         
         Returns:
-            Dictionary with 'results' array and 'summary' containing success/failure counts
-            Example: {
-                "results": [...],
-                "summary": {
-                    "total": 3,
-                    "success": 2,
-                    "failed": 1,
-                    "all_successful": False
-                }
-            }
+            Operation results dictionary
         
         Example:
-            >>> result = client.roles.patch(
+            >>> client.roles.patch(
             ...     org_id="org-uuid",
             ...     role_id="role-uuid",
             ...     users=[{"operation": "add", "id": "user-uuid"}],
             ...     groups=[{"operation": "remove", "id": "group-uuid"}]
             ... )
-            >>> if result["summary"]["all_successful"]:
-            ...     print("All operations successful")
         """
         data = {}
         
@@ -107,69 +101,17 @@ class RolesResource(BaseResource):
         if groups:
             data["groups"] = groups
         
-        response = self.client.patch(f"organizations/{org_id}/roles/{role_id}", json=data)
-        
-        # Parse the response - API returns {"results": [...]}
-        if isinstance(response, dict) and "results" in response:
-            results = response.get("results", [])
-        elif isinstance(response, list):
-            results = response
-        else:
-            results = []
-        
-        # Calculate summary
-        total = len(results)
-        success_count = sum(1 for r in results if r.get("status") == "success")
-        failed_count = sum(1 for r in results if r.get("status") == "failed")
-        
-        return {
-            "results": results,
-            "summary": {
-                "total": total,
-                "success": success_count,
-                "failed": failed_count,
-                "all_successful": failed_count == 0 and total > 0
-            }
-        }
+        return self.client.patch(f"organizations/{org_id}/roles/{role_id}", json=data)
     
-    def find_role_id(
-        self,
-        org_id: str,
-        product_name: str,
-        role_display_name: str
-    ) -> Optional[str]:
+    def get_assigned_roles(self, org_id: str, group_id: str) -> Dict[str, Any]:
         """
-        Find a role ID by product name and role display name.
-        Fetches and searches through STATIC type roles only.
+        Get assigned roles by group.
         
         Args:
             org_id: The organization UUID
-            product_name: The product name to search for (e.g., "Security Cloud Control")
-            role_display_name: The role display name (e.g., "Organization Administrator")
+            group_id: The group UUID
         
         Returns:
-            Role ID if found, None otherwise
-        
-        Example:
-            >>> role_id = client.roles.find_role_id(
-            ...     org_id="org-uuid",
-            ...     product_name="Security Cloud Control",
-            ...     role_display_name="Organization Administrator"
-            ... )
+            Dictionary containing list of assigned roles
         """
-        # Fetch only STATIC roles
-        roles_result = self.list(org_id=org_id, type="STATIC")
-        roles = roles_result.get("roles", [])
-        
-        for role in roles:
-            # Check if displayName matches
-            if role.get("displayName") != role_display_name:
-                continue
-            
-            # Check if any product name matches
-            products = role.get("products", [])
-            for product in products:
-                if product.get("name") == product_name:
-                    return role.get("id")
-        
-        return None
+        return self.client.get(f"organizations/{org_id}/adminGroups/{group_id}/roles")

@@ -39,8 +39,12 @@ subscriptions = client.subscriptions.list(org_id="org-uuid")
 subscription = client.subscriptions.get(org_id="org-uuid", subscription_id="sub-uuid")
 
 # Work with groups
-groups = client.groups.list(org_id="org-uuid")
+groups = client.groups.list(org_id="org-uuid", max=50)
 group = client.groups.get(org_id="org-uuid", group_id="group-uuid")
+
+# Work with users and roles
+users = client.users.list(org_id="org-uuid", status="ACTIVE")
+roles = client.roles.list(org_id="org-uuid", type="STATIC")
 ```
 
 ## Features
@@ -578,8 +582,8 @@ client.users.list(
 
 **Parameters:**
 - `org_id` (str, required): The organization UUID
-- `group_id` (str, optional): Filter users by group membership
-- `status` (str, optional): Filter by status (ACTIVE, DISABLE, PENDING, SHARED)
+- `group_id` (str, optional): Deprecated compatibility argument. The current OpenAPI spec does not define a group filter for this endpoint.
+- `status` (str, optional): Filter by status (ACTIVE, PENDING, DISABLED, SHARED)
 
 **Returns:** Dictionary containing list of users
 
@@ -588,16 +592,12 @@ client.users.list(
 # List all users
 users = client.users.list(org_id="org-uuid")
 
-# Filter by group
-group_users = client.users.list(org_id="org-uuid", group_id="group-uuid")
-
 # Filter by status
 active_users = client.users.list(org_id="org-uuid", status="ACTIVE")
 ```
 
 **Common Use Cases:**
 - View all users in an organization
-- Find users belonging to specific groups
 - Filter users by account status
 
 ---
@@ -631,7 +631,7 @@ print(f"Email: {user['email']}")
 
 ---
 
-#### `invite(org_id, email, first_name, last_name)`
+#### `invite(org_id, email, first_name, last_name, is_admin)`
 
 Invite a new user to the organization.
 
@@ -641,7 +641,8 @@ client.users.invite(
     org_id: str,
     email: str,
     first_name: str,
-    last_name: str
+    last_name: str,
+    is_admin: Optional[bool] = None
 ) -> Dict[str, Any]
 ```
 
@@ -650,6 +651,7 @@ client.users.invite(
 - `email` (str, required): User's email address
 - `first_name` (str, required): User's first name
 - `last_name` (str, required): User's last name
+- `is_admin` (bool, optional): Whether to assign the SCC org admin role
 
 **Returns:** User operation response dictionary
 
@@ -659,7 +661,8 @@ result = client.users.invite(
     org_id="org-uuid",
     email="user@example.com",
     first_name="John",
-    last_name="Doe"
+    last_name="Doe",
+    is_admin=True
 )
 ```
 
@@ -778,6 +781,55 @@ client.users.resend_email_invite(org_id="org-uuid", email="user@example.com")
 
 ---
 
+#### `reset_password(org_id, email)`
+
+Reset a user's password.
+
+**Method Signature:**
+```python
+client.users.reset_password(org_id: str, email: str) -> Dict[str, Any]
+```
+
+**Parameters:**
+- `org_id` (str, required): The organization UUID
+- `email` (str, required): User's email address
+
+**Returns:** User operation response dictionary
+
+**Example:**
+```python
+client.users.reset_password(org_id="org-uuid", email="user@example.com")
+```
+
+---
+
+#### `reset_mfa(org_id, email, factor_id)`
+
+Reset a user's MFA factor.
+
+**Method Signature:**
+```python
+client.users.reset_mfa(org_id: str, email: str, factor_id: str) -> Dict[str, Any]
+```
+
+**Parameters:**
+- `org_id` (str, required): The organization UUID
+- `email` (str, required): User's email address
+- `factor_id` (str, required): MFA factor ID to reset
+
+**Returns:** User operation response dictionary
+
+**Example:**
+```python
+client.users.reset_mfa(
+    org_id="org-uuid",
+    email="user@example.com",
+    factor_id="uft2odnt5ez9xSslf0h8"
+)
+```
+
+---
+
 #### `update(org_id, user_id, first_name, last_name)`
 
 Update a user's first and last name.
@@ -819,7 +871,7 @@ updated_user = client.users.update(
 
 #### `patch(org_id, users)`
 
-Perform bulk operations on users (invite, disable, enable, remove, resend_email_invite).
+Perform bulk operations on users (invite, disable, enable, remove, resend_email_invite, reset_mfa, reset_password).
 
 **Method Signature:**
 ```python
@@ -831,7 +883,7 @@ client.users.patch(
 
 **Parameters:**
 - `org_id` (str, required): The organization UUID
-- `users` (List[Dict], required): List of user operations with email, operation, and optional firstName/lastName
+- `users` (List[Dict], required): List of user operations with email, operation, and optional firstName, lastName, isAdmin, and factorId fields
 
 **Returns:** Operation result dictionary with results array
 
@@ -845,13 +897,12 @@ result = client.users.patch(
             "email": "user1@example.com",
             "operation": "invite",
             "firstName": "John",
-            "lastName": "Doe"
+            "lastName": "Doe",
+            "isAdmin": True
         },
         {
             "email": "user2@example.com",
-            "operation": "invite",
-            "firstName": "Jane",
-            "lastName": "Smith"
+            "operation": "reset_password"
         }
     ]
 )
@@ -906,23 +957,29 @@ for group in groups.get("groups", []):
 
 The Groups resource provides methods to manage admin groups for role-based access control.
 
-#### `list(org_id)`
+#### `list(org_id, max, cursor)`
 
 List all admin groups for an organization.
 
 **Method Signature:**
 ```python
-client.groups.list(org_id: str) -> Dict[str, Any]
+client.groups.list(
+    org_id: str,
+    max: Optional[int] = None,
+    cursor: Optional[str] = None
+) -> Dict[str, Any]
 ```
 
 **Parameters:**
 - `org_id` (str, required): The organization UUID
+- `max` (int, optional): Maximum number of groups to return
+- `cursor` (str, optional): Pagination cursor
 
 **Returns:** Dictionary containing list of groups
 
 **Example:**
 ```python
-groups = client.groups.list(org_id="org-uuid")
+groups = client.groups.list(org_id="org-uuid", max=50)
 for group in groups.get("groups", []):
     print(f"Group: {group['name']}")
 ```
@@ -1213,7 +1270,7 @@ for user in users.get("users", []):
 
 The Roles resource provides methods to manage role assignments for users and groups.
 
-#### `list(org_id, type)`
+#### `list(org_id, type, user)`
 
 List all roles for an organization.
 
@@ -1221,13 +1278,15 @@ List all roles for an organization.
 ```python
 client.roles.list(
     org_id: str,
-    type: Optional[str] = None
+    type: Optional[str] = None,
+    user: Optional[str] = None
 ) -> Dict[str, Any]
 ```
 
 **Parameters:**
 - `org_id` (str, required): The organization UUID
-- `type` (str, optional): Filter by role type (CUSTOM, BUNDLED, STATIC)
+- `type` (str, optional): Filter by role type (CUSTOM, STATIC)
+- `user` (str, optional): User ID to fetch roles assigned to a specific user
 
 **Returns:** Dictionary containing list of roles
 
@@ -1238,6 +1297,9 @@ roles = client.roles.list(org_id="org-uuid")
 
 # List only static roles
 static_roles = client.roles.list(org_id="org-uuid", type="STATIC")
+
+# List roles for a specific user
+user_roles = client.roles.list(org_id="org-uuid", user="00u2k67hy1xf3mRxG0h8")
 ```
 
 **Common Use Cases:**
@@ -1385,30 +1447,31 @@ client.tokens.refresh(
 
 **Returns:** Dictionary containing new access_token, refresh_token, and expires_in
 
-**Example:**
-```python
-new_tokens = client.tokens.refresh(
-    org_id="org-uuid",
-    api_key_id="key-uuid",
-    refresh_token="your_refresh_token"
-)
+### Cisco Live Example
 
-access_token = new_tokens["access_token"]
-refresh_token = new_tokens["refresh_token"]
-expires_in = new_tokens["expires_in"]
+For a complete end-to-end example demonstrating organization setup including subscription claiming, user invitations, group creation, and role assignments, see [`examples/cisco_live_example.py`](examples/cisco_live_example.py).
 
-# Use new access token for subsequent requests
-client = Client(access_token=access_token)
-```
+**To run the Cisco Live example:**
 
-**Common Use Cases:**
-- Refresh expired access tokens
-- Implement token rotation for security
-- Maintain long-running API sessions
+1. **Get your API Access Token**: Generate an API key access token from the Security Cloud Control console
+2. **Create or identify your Organization**: Note the Organization ID you want to configure
+3. **Update the configuration** in `cisco_live_example.py`:
+   - Set `ACCESS_TOKEN` to your API key access token
+   - Set `ORG_ID` to your organization ID
+   - Update `USERS_TO_INVITE` with the users you want to invite
+   - Set `SECURE_ACCESS_CLAIM_CODE` and `FIREWALL_CLAIM_CODE` with your subscription claim codes
 
----
+4. **Run the script**:
+   ```bash
+   python3 examples/cisco_live_example.py
+   ```
 
-## Usage Examples
+This example demonstrates a complete workflow including:
+- Retrieving organization details
+- Claiming Secure Access and Firewall subscriptions
+- Inviting users to the organization
+- Creating an admin group
+- Assigning product roles to the group
 
 ### Using Context Manager
 
@@ -1466,7 +1529,14 @@ subscription = client.subscriptions.get(
 new_subscription = client.subscriptions.create(
     org_id=org_id,
     claim_code="PHJZ-DWMF-ZBYH-FYMB",
-    type="STANDALONE"
+    products=[
+        {
+            "id": "da7d78a9-2db0-4fbc-a4bd-0565cd05a349",
+            "useExistingTenant": False,
+            "regionCode": "GLOBAL",
+            "regionDescription": "Global"
+        }
+    ]
 )
 
 # Read claim code details before creating
@@ -1485,13 +1555,16 @@ updated_sub = client.subscriptions.update(
     initial_admin="admin@example.com"
 )
 
-# Patch subscription (update SKU quantities for managed orgs)
+# Patch subscription (update entitlement quantities for managed orgs)
 patched_sub = client.subscriptions.patch(
     org_id=org_id,
     subscription_id="sub-uuid",
-    skus=[
-        {"name": "E3S-AIDEF-ADV", "quantity": 10},
-        {"name": "CPT-SEC-ADV", "quantity": 50}
+    entitlements=[
+        {"id": "E3S-AIDEF-ADV", "quantity": 10},
+        {"id": "CPT-SEC-ADV", "quantity": 50}
+    ],
+    use_existing_tenants_for_products=[
+        "8a9f43fa-f8f5-4aac-8d0b-380cf6656255"
     ]
 )
 ```
@@ -1502,7 +1575,7 @@ patched_sub = client.subscriptions.patch(
 org_id = "550e8400-e29b-41d4-a716-446655440000"
 
 # List groups
-groups = client.groups.list(org_id=org_id)
+groups = client.groups.list(org_id=org_id, max=50)
 
 # Get a specific group
 group = client.groups.get(
@@ -1515,7 +1588,7 @@ new_group = client.groups.create(
     org_id=org_id,
     name="Engineering Team",
     description="Engineering department group",
-    applies_to="SOME_MANAGED"
+    applies_to="selected_managed"
 )
 
 # Update a group
@@ -1529,8 +1602,6 @@ updated_group = client.groups.update(
 # Delete a group
 client.groups.delete(org_id=org_id, group_id="group-uuid")
 
-# Remove shared group from managed organization
-client.groups.remove_shared_group(org_id=org_id, group_id="group-uuid")
 ```
 
 ### Token Refresh
@@ -1580,50 +1651,6 @@ except SCCError as e:
     print(f"API error occurred: {e}")
 ```
 
-### Detailed Error Information
-
-All `SCCError` exceptions include detailed error information from the API:
-
-```python
-try:
-    claim_info = client.subscriptions.read_claim_code(
-        org_id="org-uuid",
-        claim_code="INVALID-CODE"
-    )
-except SCCError as e:
-    # Access error details
-    print(f"Error: {e.message}")
-    print(f"Status Code: {e.status_code}")
-    print(f"Tracking ID: {e.tracking_id}")
-    print(f"Timestamp: {e.timestamp}")
-    print(f"Path: {e.path}")
-    
-    # Get full error response
-    print(f"Full Response: {e.response}")
-    
-    # Or convert to dictionary
-    error_dict = e.to_dict()
-```
-
-**Available error attributes:**
-- `message` - Error message
-- `status_code` - HTTP status code (e.g., 400, 404)
-- `tracking_id` - API tracking ID for support requests
-- `timestamp` - Error timestamp
-- `path` - API path that generated the error
-- `response` - Full response dictionary from the API
-
-**Example error response:**
-```json
-{
-    "trackingId": "bb7d315e-502c-4427-9683-cc6fc824495f",
-    "message": "invalid claim code provided",
-    "timestamp": "2026-02-05T22:53:38.923039436Z",
-    "statusCode": 400,
-    "path": "/v1/organizations/94ff7d60-aebb-41d0-82cf-e06c74b63d81/subscriptions/claimInfo"
-}
-```
-
 ## API Resources
 
 ### Organizations Resource
@@ -1635,18 +1662,17 @@ except SCCError as e:
 ### Subscriptions Resource
 - `list(org_id, name)` - List subscriptions
 - `get(org_id, subscription_id)` - Get subscription by ID
-- `create(org_id, claim_code, type, products)` - Create subscription
+- `create(org_id, claim_code, products)` - Create subscription
 - `update(org_id, subscription_id, ...)` - Update subscription
-- `patch(org_id, subscription_id, skus, ...)` - Patch subscription SKUs
+- `patch(org_id, subscription_id, entitlements, ...)` - Patch subscription entitlements
 - `read_claim_code(org_id, claim_code)` - Validate claim code
 
 ### Groups Resource
-- `list(org_id)` - List groups
+- `list(org_id, max, cursor)` - List groups
 - `get(org_id, group_id)` - Get group by ID
 - `create(org_id, name, description, applies_to)` - Create group
 - `update(org_id, group_id, name, description)` - Update group
 - `delete(org_id, group_id)` - Delete group
-- `remove_shared_group(org_id, group_id)` - Remove shared group
 
 ### Tokens Resource
 - `refresh(org_id, api_key_id, refresh_token)` - Refresh access token

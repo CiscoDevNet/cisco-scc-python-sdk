@@ -23,12 +23,6 @@ print("\nListing active users...")
 active_users = client.users.list(org_id=org_id, status="ACTIVE")
 print(f"Found {len(active_users.get('users', []))} active users")
 
-# List users by group
-print("\nListing users in a specific group...")
-group_id = "e980e881-b61f-11f0-a9b4-06fbd2118f4e"
-group_users = client.users.list(org_id=org_id, group_id=group_id)
-print(f"Found {len(group_users.get('users', []))} users in group")
-
 # Get a specific user
 print("\nGetting user details...")
 user_id = "00u2k67hy1xf3mRxG0h8"
@@ -45,48 +39,43 @@ updated_user = client.users.update(
 )
 print(f"Updated user: {updated_user.get('fullName')}")
 
+# Invite a user
+print("\nInviting user...")
+result = client.users.invite(
+    org_id=org_id,
+    email="john.doe@example.com",
+    first_name="John",
+    last_name="Doe",
+    is_admin=True
+)
+print(f"Invite operation result: {result}")
+
 # Disable a user
 print("\nDisabling user...")
-result = client.users.patch(
-    org_id=org_id,
-    user_id=user_id,
-    operation="disable"
-)
+result = client.users.disable(org_id=org_id, email="john.doe@example.com")
 print(f"Disable operation result: {result}")
 
 # Enable a user
 print("\nEnabling user...")
-result = client.users.patch(
-    org_id=org_id,
-    user_id=user_id,
-    operation="enable"
-)
+result = client.users.enable(org_id=org_id, email="john.doe@example.com")
 print(f"Enable operation result: {result}")
 
 # Resend email invite
 print("\nResending email invite...")
-result = client.users.patch(
-    org_id=org_id,
-    user_id=user_id,
-    operation="resend_email_invite"
-)
+result = client.users.resend_email_invite(org_id=org_id, email="john.doe@example.com")
 print(f"Resend invite result: {result}")
 
 # Reset password
 print("\nResetting password...")
-result = client.users.patch(
-    org_id=org_id,
-    user_id=user_id,
-    operation="reset_password"
-)
+result = client.users.reset_password(org_id=org_id, email="john.doe@example.com")
 print(f"Reset password result: {result}")
 
 # Reset MFA
 print("\nResetting MFA...")
-result = client.users.patch(
+result = client.users.reset_mfa(
     org_id=org_id,
-    user_id=user_id,
-    operation="reset_mfa"
+    email="john.doe@example.com",
+    factor_id="uft2odnt5ez9xSslf0h8"
 )
 print(f"Reset MFA result: {result}")
 
