@@ -5,7 +5,7 @@
 Users resource handler
 """
 
-from typing import Dict, Any, Optional, List
+from typing import List, Dict, Any, Optional
 from .base import BaseResource
 
 
@@ -17,13 +17,20 @@ class UsersResource(BaseResource):
         >>> client = Client(access_token="token")
         >>> users = client.users.list(org_id="org-uuid")
         >>> user = client.users.get(org_id="org-uuid", user_id="user-uuid")
-        >>> updated_user = client.users.update(org_id="org-uuid", user_id="user-uuid", first_name="John")
+        >>> client.users.invite(org_id="org-uuid", email="user@example.com")
+
+    Spec examples:
+        list response:
+            {"users": [{"id": "00u2k67hy1xf3mRxG0h8", "email": "john.doe@example.com", "firstName": "John", "lastName": "Doe", "status": "ACTIVE"}]}
+        patch request:
+            {"users": [{"email": "john.doe@example.com", "operation": "invite", "firstName": "John", "lastName": "Doe", "isAdmin": true}]}
+        patch response:
+            {"results": [{"id": "john.doe@example.com", "type": "user", "operation": "invite", "status": "success"}]}
     """
     
     def list(
         self,
         org_id: str,
-        group_id: Optional[str] = None,
         status: Optional[str] = None
     ) -> Dict[str, Any]:
         """
@@ -31,16 +38,13 @@ class UsersResource(BaseResource):
         
         Args:
             org_id: The organization UUID
-            group_id: Optional group ID to filter users by group membership
-            status: Optional status filter (ACTIVE, DISABLE, PENDING, SHARED)
+            status: Optional filter by user status (ACTIVE, INACTIVE, PENDING)
         
         Returns:
             Dictionary containing list of users
         """
         params = {}
         
-        if group_id:
-            params["groupId"] = group_id
         if status:
             params["status"] = status
         
@@ -59,159 +63,6 @@ class UsersResource(BaseResource):
         """
         return self.client.get(f"organizations/{org_id}/users/{user_id}")
     
-    def invite(
-        self,
-        org_id: str,
-        email: str,
-        first_name: str,
-        last_name: str
-    ) -> Dict[str, Any]:
-        """
-        Invite a new user to the organization.
-        
-        Args:
-            org_id: The organization UUID
-            email: User's email address
-            first_name: User's first name
-            last_name: User's last name
-        
-        Returns:
-            User operation response dictionary
-        
-        Example:
-            >>> client.users.invite(
-            ...     org_id="org-uuid",
-            ...     email="user@example.com",
-            ...     first_name="John",
-            ...     last_name="Doe"
-            ... )
-        """
-        return self.patch(
-            org_id=org_id,
-            users=[{
-                "email": email,
-                "operation": "invite",
-                "firstName": first_name,
-                "lastName": last_name
-            }]
-        )
-    
-    def disable(
-        self,
-        org_id: str,
-        email: str
-    ) -> Dict[str, Any]:
-        """
-        Disable a user account.
-        
-        Args:
-            org_id: The organization UUID
-            email: User's email address
-        
-        Returns:
-            User operation response dictionary
-        
-        Example:
-            >>> client.users.disable(
-            ...     org_id="org-uuid",
-            ...     email="user@example.com"
-            ... )
-        """
-        return self.patch(
-            org_id=org_id,
-            users=[{
-                "email": email,
-                "operation": "disable"
-            }]
-        )
-    
-    def enable(
-        self,
-        org_id: str,
-        email: str
-    ) -> Dict[str, Any]:
-        """
-        Enable a user account.
-        
-        Args:
-            org_id: The organization UUID
-            email: User's email address
-        
-        Returns:
-            User operation response dictionary
-        
-        Example:
-            >>> client.users.enable(
-            ...     org_id="org-uuid",
-            ...     email="user@example.com"
-            ... )
-        """
-        return self.patch(
-            org_id=org_id,
-            users=[{
-                "email": email,
-                "operation": "enable"
-            }]
-        )
-    
-    def remove(
-        self,
-        org_id: str,
-        email: str
-    ) -> Dict[str, Any]:
-        """
-        Remove a user from the organization.
-        
-        Args:
-            org_id: The organization UUID
-            email: User's email address
-        
-        Returns:
-            User operation response dictionary
-        
-        Example:
-            >>> client.users.remove(
-            ...     org_id="org-uuid",
-            ...     email="user@example.com"
-            ... )
-        """
-        return self.patch(
-            org_id=org_id,
-            users=[{
-                "email": email,
-                "operation": "remove"
-            }]
-        )
-    
-    def resend_email_invite(
-        self,
-        org_id: str,
-        email: str
-    ) -> Dict[str, Any]:
-        """
-        Resend email invitation to a user.
-        
-        Args:
-            org_id: The organization UUID
-            email: User's email address
-        
-        Returns:
-            User operation response dictionary
-        
-        Example:
-            >>> client.users.resend_email_invite(
-            ...     org_id="org-uuid",
-            ...     email="user@example.com"
-            ... )
-        """
-        return self.patch(
-            org_id=org_id,
-            users=[{
-                "email": email,
-                "operation": "resend_email_invite"
-            }]
-        )
-    
     def update(
         self,
         org_id: str,
@@ -220,13 +71,13 @@ class UsersResource(BaseResource):
         last_name: Optional[str] = None
     ) -> Dict[str, Any]:
         """
-        Update a user's first and last name.
+        Update a user's information.
         
         Args:
             org_id: The organization UUID
             user_id: The user UUID
-            first_name: User's first name
-            last_name: User's last name
+            first_name: New first name
+            last_name: New last name
         
         Returns:
             Updated user dictionary
@@ -246,66 +97,37 @@ class UsersResource(BaseResource):
         users: List[Dict[str, Any]]
     ) -> Dict[str, Any]:
         """
-        Perform operations on users (invite, disable, enable, remove, resend_email_invite).
+        Perform user operations (invite, enable, disable, remove, etc.).
         
         Args:
             org_id: The organization UUID
-            users: List of user operation requests, each containing:
-                   - email: User's email address
-                   - operation: Operation to perform (invite, disable, enable, remove, resend_email_invite)
-                   - firstName: User's first name (required for 'invite' operation)
-                   - lastName: User's last name (required for 'invite' operation)
+            users: List of user operations with 'operation' and user details
         
         Returns:
-            Operation result dictionary with results array
+            Operation results dictionary
         
         Example:
-            >>> # Invite users
             >>> client.users.patch(
             ...     org_id="org-uuid",
-            ...     users=[
-            ...         {
-            ...             "email": "user1@example.com",
-            ...             "operation": "invite",
-            ...             "firstName": "John",
-            ...             "lastName": "Doe"
-            ...         },
-            ...         {
-            ...             "email": "user2@example.com",
-            ...             "operation": "invite",
-            ...             "firstName": "Jane",
-            ...             "lastName": "Smith"
-            ...         }
-            ...     ]
-            ... )
-            >>> # Disable a user
-            >>> client.users.patch(
-            ...     org_id="org-uuid",
-            ...     users=[{"email": "user@example.com", "operation": "disable"}]
+            ...     users=[{
+            ...         "email": "user@example.com",
+            ...         "operation": "invite",
+            ...         "firstName": "John",
+            ...         "lastName": "Doe"
+            ...     }]
             ... )
         """
-        # Validate users
+        # Validate reset_mfa operations have factorId
         for user in users:
-            if "email" not in user or "operation" not in user:
-                raise ValueError("Each user must have email and operation fields")
-            
-            # Validate operation type
-            valid_operations = ["invite", "disable", "enable", "remove", "resend_email_invite"]
-            if user["operation"] not in valid_operations:
-                raise ValueError(f"Invalid operation: {user['operation']}. Must be one of: {', '.join(valid_operations)}")
-            
-            # For invite operation, firstName and lastName are required
-            if user["operation"] == "invite":
-                if "firstName" not in user or "lastName" not in user:
-                    raise ValueError("firstName and lastName are required for invite operation")
+            if user.get("operation") == "reset_mfa" and "factorId" not in user:
+                raise ValueError("factorId is required for reset_mfa operation")
         
         data = {"users": users}
-        
         return self.client.patch(f"organizations/{org_id}/users", json=data)
     
     def get_groups(self, org_id: str, user_id: str) -> Dict[str, Any]:
         """
-        List all groups to which a user is assigned.
+        Get all groups that a user belongs to.
         
         Args:
             org_id: The organization UUID
@@ -316,25 +138,157 @@ class UsersResource(BaseResource):
         """
         return self.client.get(f"organizations/{org_id}/users/{user_id}/groups")
     
-    def print_patch_results(self, result: Dict[str, Any]) -> None:
+    # Convenience methods for common operations
+    def invite(
+        self,
+        org_id: str,
+        email: str,
+        first_name: Optional[str] = None,
+        last_name: Optional[str] = None,
+        is_admin: Optional[bool] = None
+    ) -> Dict[str, Any]:
         """
-        Print user patch operation results in a formatted way.
+        Invite a user to the organization.
         
         Args:
-            result: Result dictionary from patch operations (invite, disable, enable, etc.)
+            org_id: The organization UUID
+            email: User email address
+            first_name: User's first name
+            last_name: User's last name
+            is_admin: Whether user should be an admin
         
-        Example:
-            >>> result = client.users.invite(org_id="...", email="...", first_name="...", last_name="...")
-            >>> client.users.print_patch_results(result)
+        Returns:
+            Operation results dictionary
         """
-        if 'results' in result:
-            for user_result in result.get('results', []):
-                email = user_result.get('email', 'Unknown')
-                status = user_result.get('status')
-                
-                if status == 'success':
-                    print(f"    ✓ {email}: Success")
-                else:
-                    print(f"    ✗ {email}: {status}")
-                    if user_result.get('errorDescription'):
-                        print(f"      Error: {user_result.get('errorDescription')}")
+        user_data = {
+            "email": email,
+            "operation": "invite"
+        }
+        
+        if first_name:
+            user_data["firstName"] = first_name
+        if last_name:
+            user_data["lastName"] = last_name
+        if is_admin is not None:
+            user_data["isAdmin"] = is_admin
+        
+        return self.patch(org_id=org_id, users=[user_data])
+    
+    def enable(self, org_id: str, email: str) -> Dict[str, Any]:
+        """
+        Enable a user.
+        
+        Args:
+            org_id: The organization UUID
+            email: User email address
+        
+        Returns:
+            Operation results dictionary
+        """
+        return self.patch(
+            org_id=org_id,
+            users=[{"email": email, "operation": "enable"}]
+        )
+    
+    def disable(self, org_id: str, email: str) -> Dict[str, Any]:
+        """
+        Disable a user.
+        
+        Args:
+            org_id: The organization UUID
+            email: User email address
+        
+        Returns:
+            Operation results dictionary
+        """
+        return self.patch(
+            org_id=org_id,
+            users=[{"email": email, "operation": "disable"}]
+        )
+    
+    def remove(self, org_id: str, email: str) -> Dict[str, Any]:
+        """
+        Remove a user from the organization.
+        
+        Args:
+            org_id: The organization UUID
+            email: User email address
+        
+        Returns:
+            Operation results dictionary
+        """
+        return self.patch(
+            org_id=org_id,
+            users=[{"email": email, "operation": "remove"}]
+        )
+    
+    def resend_email_invite(self, org_id: str, email: str) -> Dict[str, Any]:
+        """
+        Resend email invitation to a user.
+        
+        Args:
+            org_id: The organization UUID
+            email: User email address
+        
+        Returns:
+            Operation results dictionary
+        """
+        return self.patch(
+            org_id=org_id,
+            users=[{"email": email, "operation": "resend_email_invite"}]
+        )
+    
+    def reset_password(self, org_id: str, email: str) -> Dict[str, Any]:
+        """
+        Reset a user's password.
+        
+        Args:
+            org_id: The organization UUID
+            email: User email address
+        
+        Returns:
+            Operation results dictionary
+        """
+        return self.patch(
+            org_id=org_id,
+            users=[{"email": email, "operation": "reset_password"}]
+        )
+    
+    def reset_mfa(
+        self,
+        org_id: str,
+        email: str,
+        factor_id: str
+    ) -> Dict[str, Any]:
+        """
+        Reset a user's MFA factor.
+        
+        Args:
+            org_id: The organization UUID
+            email: User email address
+            factor_id: MFA factor ID to reset
+        
+        Returns:
+            Operation results dictionary
+        """
+        return self.patch(
+            org_id=org_id,
+            users=[{
+                "email": email,
+                "factorId": factor_id,
+                "operation": "reset_mfa"
+            }]
+        )
+    
+    def get_users(self, org_id: str, group_id: str) -> Dict[str, Any]:
+        """
+        Get users in a specific group.
+        
+        Args:
+            org_id: The organization UUID
+            group_id: The group UUID
+        
+        Returns:
+            Dictionary containing list of users in the group
+        """
+        return self.client.get(f"organizations/{org_id}/adminGroups/{group_id}/users")

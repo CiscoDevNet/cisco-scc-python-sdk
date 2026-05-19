@@ -18,13 +18,21 @@ class SubscriptionsResource(BaseResource):
         >>> subs = client.subscriptions.list(org_id="org-uuid")
         >>> sub = client.subscriptions.get(org_id="org-uuid", subscription_id="sub-uuid")
         >>> new_sub = client.subscriptions.create(org_id="org-uuid", claim_code="XXXX-XXXX")
+
+    Spec examples:
+        create request:
+            {"claimCode": "PHJZ-DWMF-ZBYH-FYMB", "products": [{"id": "da7d78a9-2db0-4fbc-a4bd-0565cd05a349", "useExistingTenant": false, "regionCode": "GLOBAL", "regionDescription": "Global"}]}
+        create response:
+            {"id": "3742d652-6740-489c-b628-143f00690fea", "name": "Sub008842110397382", "created": "2025-02-03T07:04:54Z", "isTrial": false}
+        patch request:
+            {"entitlements": [{"id": "E3S-AIDEF-ADV", "quantity": 10}], "useExistingTenantsForProducts": ["8a9f43fa-f8f5-4aac-8d0b-380cf6656255"]}
     """
     
     def list(
         self,
         org_id: str,
         name: Optional[str] = None
-    ) -> List[Dict[str, Any]]:
+    ) -> Dict[str, Any]:
         """
         List all subscriptions for an organization.
         
@@ -33,14 +41,13 @@ class SubscriptionsResource(BaseResource):
             name: Optional subscription name filter
         
         Returns:
-            List of subscription dictionaries
+            Dictionary containing list of subscriptions
         """
         params = {}
         if name:
             params["name"] = name
         
-        response = self.client.get(f"organizations/{org_id}/subscriptions", params=params)
-        return response.get("subscriptions", [])
+        return self.client.get(f"organizations/{org_id}/subscriptions", params=params)
     
     def get(self, org_id: str, subscription_id: str) -> Dict[str, Any]:
         """
@@ -59,6 +66,7 @@ class SubscriptionsResource(BaseResource):
         self,
         org_id: str,
         claim_code: str,
+        type: Optional[str] = None,
         products: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """
@@ -67,15 +75,19 @@ class SubscriptionsResource(BaseResource):
         Args:
             org_id: The organization UUID
             claim_code: Claim code for subscription creation
+            type: Subscription type (trial, free, paid). Defaults to paid if not specified.
             products: Optional list of products to provision with configuration
+                Each product dict should contain: id, useExistingTenant, regionCode, regionDescription
         
         Returns:
-            Dictionary with success status
+            Created subscription dictionary
         """
         data = {
-            "claimCode": claim_code
+            "claimCode": claim_code,
         }
         
+        if type:
+            data["type"] = type
         if products:
             data["products"] = products
         
@@ -128,6 +140,7 @@ class SubscriptionsResource(BaseResource):
         org_id: str,
         subscription_id: str,
         entitlements: List[Dict[str, Any]],
+        use_existing_tenants_for_products: Optional[List[str]] = None,
         use_existing_tenants: Optional[List[str]] = None
     ) -> Dict[str, Any]:
         """
@@ -137,7 +150,9 @@ class SubscriptionsResource(BaseResource):
             org_id: The managed organization UUID
             subscription_id: The subscription UUID
             entitlements: List of entitlements with id and quantity
-            use_existing_tenants: Optional list of existing tenant UUIDs
+            use_existing_tenants_for_products: Optional list of product UUIDs whose
+                existing tenants should be attached during license sharing
+            use_existing_tenants: Deprecated alias for use_existing_tenants_for_products
         
         Returns:
             Updated subscription dictionary
@@ -151,9 +166,12 @@ class SubscriptionsResource(BaseResource):
             ... )
         """
         data = {"entitlements": entitlements}
-        
-        if use_existing_tenants:
-            data["useExistingTenants"] = use_existing_tenants
+        tenant_ids = use_existing_tenants_for_products
+        if tenant_ids is None:
+            tenant_ids = use_existing_tenants
+
+        if tenant_ids:
+            data["useExistingTenantsForProducts"] = tenant_ids
         
         return self.client.patch(
             f"organizations/{org_id}/subscriptions/{subscription_id}",
@@ -176,108 +194,3 @@ class SubscriptionsResource(BaseResource):
             f"organizations/{org_id}/subscriptions/claimInfo",
             json=data
         )
-    
-    def print_subscription_details(self, subscription: Dict[str, Any], max_products: int = 5) -> None:
-        """
-        Print subscription details in a formatted way.
-        
-        Args:
-            subscription: Subscription dictionary (from get() or list())
-            max_products: Maximum number of products to display (default: 5)
-        
-        Example:
-            >>> sub = client.subscriptions.get(org_id="...", subscription_id="...")
-            >>> client.subscriptions.print_subscription_details(sub)
-        """
-        print("\n✓ Subscription Details:")
-        print(f"  - Name: {subscription.get('name')}")
-        print(f"  - ID: {subscription.get('id')}")
-        print(f"  - Created: {subscription.get('created')}")
-        
-        products = subscription.get("products", [])
-        if products:
-            print(f"  - Products ({len(products)}):")
-            for product in products[:max_products]:
-                print(f"      • {product.get('name')} - {product.get('status')}")
-            if len(products) > max_products:
-                print(f"      ... and {len(products) - max_products} more")
-    
-    def build_products_from_claim_info(
-        self,
-        claim_info: Dict[str, Any],
-        preferred_region: str = "NAM"
-    ) -> List[Dict[str, Any]]:
-        """
-        Build products list from claim info with region selection.
-        
-        Args:
-            claim_info: Claim code information dictionary (from read_claim_code())
-            preferred_region: Preferred region code (default: "NAM")
-        
-        Returns:
-            List of products ready for subscription creation
-        
-        Example:
-            >>> claim_info = client.subscriptions.read_claim_code(org_id="...", claim_code="...")
-            >>> products = client.subscriptions.build_products_from_claim_info(claim_info)
-            >>> client.subscriptions.create(org_id="...", claim_code="...", products=products)
-        """
-        products = []
-        
-        for product in claim_info.get("products", []):
-            allowed_regions = product.get("allowedRegions", [])
-            
-            # Select region: prefer specified region, otherwise first available
-            selected_region = None
-            for region in allowed_regions:
-                if region.get("regionCode") == preferred_region:
-                    selected_region = region
-                    break
-            
-            if not selected_region and allowed_regions:
-                selected_region = allowed_regions[0]
-            
-            if selected_region:
-                products.append({
-                    "id": product.get("id"),
-                    "useExistingTenant": False,
-                    "regionCode": selected_region.get("regionCode"),
-                    "regionDescription": selected_region.get("regionDescription")
-                })
-        
-        return products
-    
-    def print_claim_info(self, claim_info: Dict[str, Any]) -> None:
-        """
-        Print claim code information in a formatted way.
-        
-        Args:
-            claim_info: Claim code information dictionary (from read_claim_code())
-        
-        Example:
-            >>> claim_info = client.subscriptions.read_claim_code(org_id="...", claim_code="...")
-            >>> client.subscriptions.print_claim_info(claim_info)
-        """
-        print("\n✓ Claim Code Details:")
-        print(f"  - Name: {claim_info.get('name')}")
-        print(f"  - Created: {claim_info.get('created')}")
-        
-        products = claim_info.get("products", [])
-        if products:
-            print(f"  - Products ({len(products)}):")
-            for product in products:
-                print(f"      • {product.get('name')}")
-                print(f"        ID: {product.get('id')}")
-                print(f"        Status: {product.get('status')}")
-                
-                entitlements = product.get("entitlements", [])
-                if entitlements:
-                    print(f"        Entitlements:")
-                    for ent in entitlements:
-                        print(f"          - {ent.get('name')} (ID: {ent.get('id')}): Qty {ent.get('quantity')}")
-                
-                allowed_regions = product.get("allowedRegions", [])
-                if allowed_regions:
-                    print(f"        Allowed Regions:")
-                    for region in allowed_regions:
-                        print(f"          - {region.get('regionDescription')} ({region.get('regionCode')})")

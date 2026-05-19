@@ -20,6 +20,12 @@ class TokensResource(BaseResource):
         ...     api_key_id="key-uuid",
         ...     refresh_token="refresh_token_value"
         ... )
+
+    Spec examples:
+        request body:
+            {"grant_type": "refresh_token"}
+        response body:
+            {"access_token": "eyJhbGciOiJSUzI1NiJ9...", "expires_in": 64799, "refresh_token": "RjFhMGZkYzctYTI2My00Njc2LTgyMWUtZDljNjhjMGMyYTk0...", "refresh_token_expires_in": 5183999, "token_type": "Bearer"}
     """
     
     def refresh(

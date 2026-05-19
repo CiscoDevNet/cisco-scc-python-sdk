@@ -1,0 +1,3 @@
+prune .bedrock
+exclude tools/oas_bedrock_sync.py
+exclude .github/workflows/oas-bedrock-sync.yml
