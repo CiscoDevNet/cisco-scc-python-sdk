@@ -6,7 +6,6 @@ Main Client class for Cisco Security Cloud Control SDK
 """
 
 import requests
-import json as json_lib
 from typing import Optional
 from .resources.organizations import OrganizationsResource
 from .resources.subscriptions import SubscriptionsResource
@@ -38,8 +37,7 @@ class Client:
         access_token: str,
         base_path: str = "v1",
         base_url: str = "https://api.security.cisco.com",
-        timeout: int = 30,
-        debug: bool = False
+        timeout: int = 30
     ):
         """
         Initialize the SCC API client.
@@ -49,7 +47,6 @@ class Client:
             base_path: API base path version (default: "v1")
             base_url: Base server URL (default: "https://api.security.cisco.com")
             timeout: Request timeout in seconds (default: 30)
-            debug: Enable debug mode to print request bodies (default: False)
         """
         if not access_token:
             raise ValueError("access_token is required")
@@ -57,7 +54,6 @@ class Client:
         self.access_token = access_token
         self.base_url = f"{base_url.rstrip('/')}/{base_path}"
         self.timeout = timeout
-        self.debug = debug
         self._session = self._create_session()
         
         # Initialize resource handlers
@@ -111,16 +107,6 @@ class Client:
         if headers:
             request_headers.update(headers)
         
-        # Print request details if debug is enabled
-        if self.debug:
-            print(f"API REQUEST: {method} {url}")
-            if params:
-                print(f"Query Params: {json_lib.dumps(params, indent=2)}")
-            if json:
-                print(f"Request Body: {json_lib.dumps(json, indent=2)}")
-            if data:
-                print(f"Form Data: {json_lib.dumps(data, indent=2)}")
-        
         try:
             response = self._session.request(
                 method=method,
@@ -134,16 +120,7 @@ class Client:
             
             # Handle authentication errors
             if response.status_code == 401:
-                error_data = {}
-                try:
-                    error_data = response.json()
-                except Exception:
-                    pass
-                raise AuthenticationError(
-                    "Authentication failed. Please check your access token.",
-                    status_code=401,
-                    response=error_data
-                )
+                raise AuthenticationError("Authentication failed. Please check your access token.")
             
             # Handle 204 No Content
             if response.status_code == 204:
@@ -160,18 +137,13 @@ class Client:
         except requests.exceptions.RequestException as e:
             if hasattr(e, 'response') and e.response is not None:
                 status_code = e.response.status_code
-                error_data = {}
                 try:
                     error_data = e.response.json()
-                    error_msg = error_data.get('message', error_data.get('error', str(e)))
+                    error_msg = error_data.get('error', str(e))
                 except Exception:
                     error_msg = str(e)
                 
-                raise SCCError(
-                    f"API request failed ({status_code}): {error_msg}",
-                    status_code=status_code,
-                    response=error_data
-                ) from e
+                raise SCCError(f"API request failed ({status_code}): {error_msg}") from e
             raise SCCError(f"API request failed: {str(e)}") from e
     
     def get(self, endpoint: str, params: Optional[dict] = None) -> dict:

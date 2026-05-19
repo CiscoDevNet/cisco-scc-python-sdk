@@ -18,19 +18,40 @@ class GroupsResource(BaseResource):
         >>> groups = client.groups.list(org_id="org-uuid")
         >>> group = client.groups.get(org_id="org-uuid", group_id="group-uuid")
         >>> new_group = client.groups.create(org_id="org-uuid", name="Team", description="Desc")
+
+    Spec examples:
+        create request:
+            {"name": "Engineering_Team", "description": "Engineering department group", "appliesTo": "all"}
+        create response:
+            {"id": "e980e881-b61f-11f0-a9b4-06fbd2118f4e", "name": "Test_group_10_31_11_37", "description": "Test group", "type": "Federated", "appliesTo": "all"}
+        patch request:
+            {"users": [{"operation": "add", "id": "user@example.com"}], "managedOrg": [{"operation": "add", "id": "Y2lzY29zcGFyazovL3VzL09SR0FOSVpBVElPTi85NmFiYzJhYS0zZGNjLTExZTUtYTE1Mi1mZTM0ODE5Y2RjOWE"}]}
     """
     
-    def list(self, org_id: str) -> Dict[str, Any]:
+    def list(
+        self,
+        org_id: str,
+        max: Optional[int] = None,
+        cursor: Optional[str] = None
+    ) -> Dict[str, Any]:
         """
         List all admin groups for an organization.
         
         Args:
             org_id: The organization UUID
+            max: Maximum number of groups to return
+            cursor: Pagination cursor
         
         Returns:
             Dictionary containing list of groups
         """
-        return self.client.get(f"organizations/{org_id}/adminGroups")
+        params = {}
+        if max is not None:
+            params["max"] = max
+        if cursor:
+            params["cursor"] = cursor
+
+        return self.client.get(f"organizations/{org_id}/adminGroups", params=params)
     
     def get(self, org_id: str, group_id: str) -> Dict[str, Any]:
         """
@@ -189,18 +210,3 @@ class GroupsResource(BaseResource):
             Dictionary containing list of users
         """
         return self.client.get(f"organizations/{org_id}/adminGroups/{group_id}/users")
-    
-    def print_details(self, group: Dict[str, Any]) -> None:
-        """
-        Print admin group details in a formatted way.
-        
-        Args:
-            group: Group dictionary (from get() or create())
-        
-        Example:
-            >>> group = client.groups.get(org_id="...", group_id="...")
-            >>> client.groups.print_details(group)
-        """
-        print(f"  - Group ID: {group.get('id')}")
-        print(f"  - Name: {group.get('name')}")
-        print(f"  - Description: {group.get('description')}")

@@ -24,10 +24,14 @@ def main():
         
         # Example 1: List all subscriptions for an organization
         print(f"\n1. Listing subscriptions for organization {org_id}...")
-        subscriptions = client.subscriptions.list(org_id=org_id)
+        result = client.subscriptions.list(org_id=org_id)
+        subscriptions = result.get("subscriptions", [])
         print(f"   Found {len(subscriptions)} subscriptions")
         for sub in subscriptions:
-            client.subscriptions.print_subscription_details(sub)
+            print(f"   - {sub.get('name')} (ID: {sub.get('id')})")
+            products = sub.get("products", [])
+            for product in products[:2]:
+                print(f"     • {product.get('name')} - {product.get('status')}")
         
         # Example 2: Get a specific subscription
         if subscriptions:
@@ -37,7 +41,9 @@ def main():
                 org_id=org_id,
                 subscription_id=subscription_id
             )
-            client.subscriptions.print_subscription_details(subscription)
+            print(f"   Name: {subscription.get('name')}")
+            print(f"   Created: {subscription.get('created')}")
+            print(f"   Products: {len(subscription.get('products', []))}")
         
         # Example 3: Read claim code details
         print("\n3. Reading claim code details...")
@@ -57,17 +63,16 @@ def main():
         # new_subscription = client.subscriptions.create(
         #     org_id=org_id,
         #     claim_code="PHJZ-DWMF-ZBYH-FYMB",
-        #     type="STANDALONE",
         #     products=[
         #         {
         #             "id": "da7d78a9-2db0-4fbc-a4bd-0565cd05a349",
         #             "useExistingTenant": False,
         #             "regionCode": "NAM",
-        #             "initialAdmin": "admin@example.com"
+        #             "regionDescription": "North America"
         #         }
         #     ]
         # )
-        # client.subscriptions.print_subscription_details(new_subscription)
+        # print(f"   Created: {new_subscription.get('name')}")
         
         # Example 5: Update subscription (activate product) - commented out
         # print("\n5. Activating a product in subscription...")
@@ -79,19 +84,22 @@ def main():
         #     region_code="NAM",
         #     initial_admin="admin@example.com"
         # )
-        # client.subscriptions.print_subscription_details(updated_sub)
+        # print(f"   Updated subscription: {updated_sub.get('name')}")
         
-        # Example 6: Patch subscription SKUs (commented out)
-        # print("\n6. Updating subscription SKUs...")
+        # Example 6: Patch subscription entitlements (commented out)
+        # print("\n6. Updating subscription entitlements...")
         # patched_sub = client.subscriptions.patch(
         #     org_id=org_id,
         #     subscription_id=subscription_id,
-        #     skus=[
-        #         {"name": "E3S-AIDEF-ADV", "quantity": 10},
-        #         {"name": "CPT-SEC-ADV", "quantity": 50}
+        #     entitlements=[
+        #         {"id": "E3S-AIDEF-ADV", "quantity": 10},
+        #         {"id": "CPT-SEC-ADV", "quantity": 50}
+        #     ],
+        #     use_existing_tenants_for_products=[
+        #         "8a9f43fa-f8f5-4aac-8d0b-380cf6656255"
         #     ]
         # )
-        # client.subscriptions.print_subscription_details(patched_sub)
+        # print(f"   Patched subscription: {patched_sub.get('name')}")
         
     except SCCError as e:
         print(f"\nError: {e}")
